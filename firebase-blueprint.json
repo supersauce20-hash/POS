@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "A folder or category for organizing items.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the category (e.g., Drinks, Snacks)."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the category."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Lucide icon name for the category."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The UID of the user who owns this category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the category was created."
+        }
+      },
+      "required": ["name", "ownerId", "createdAt"]
+    },
+    "Item": {
+      "title": "Item",
+      "description": "An inventory item stored within a category.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the item (e.g., Water, Soda)."
+        },
+        "price": {
+          "type": "number",
+          "description": "The price of the item."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the item."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The UID of the user who owns this item."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "The ID of the parent category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the item was created."
+        }
+      },
+      "required": ["name", "price", "ownerId", "categoryId", "createdAt"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "A handshake session between a cashier and a customer.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "5-digit session code."
+        },
+        "cashierId": {
+          "type": "string",
+          "description": "UID of the cashier."
+        },
+        "restaurantName": {
+          "type": "string",
+          "description": "Name of the restaurant/store."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "UID of the customer."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "joined", "active", "paying", "change_choice", "returning_change", "completed"],
+          "description": "Current status of the handshake."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "The name of the customer."
+        },
+        "orderStatus": {
+          "type": "string",
+          "enum": ["pending", "preparing", "completed"],
+          "description": "Tracking status for the order fulfillment."
+        },
+        "orderStartTime": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the order preparation started."
+        },
+        "customerDone": {
+          "type": "boolean",
+          "description": "Whether the customer has finished their interaction after payment."
+        },
+        "tipAmount": {
+          "type": "number",
+          "description": "The amount of tip added by the customer."
+        },
+        "cashReceived": {
+          "type": "number",
+          "description": "The amount of cash handed by the customer."
+        },
+        "changeAmount": {
+          "type": "number",
+          "description": "The calculated change to return."
+        },
+        "wantsChange": {
+          "type": "boolean",
+          "description": "Whether the customer wants the change or told to keep it."
+        },
+        "cart": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "name": { "type": "string" },
+              "price": { "type": "number" },
+              "quantity": { "type": "integer" }
+            }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "cashierId", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Collection of inventory categories."
+    },
+    "/items/{itemId}": {
+      "schema": "Item",
+      "description": "Collection of inventory items."
+    },
+    "/sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "Collection of handshake sessions."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Inventory Manager",
+  "description": "A folder-based inventory management system for organizing items into categories with real-time sync and secure multi-user access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["firebase", "realtime-sync", "auth"]
+}

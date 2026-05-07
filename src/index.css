@@ -1,0 +1,74 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --animate-spin-slow: spin 3s linear infinite;
+}
+
+@utility perspective-1000 {
+  perspective: 1000px;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #cbd5e1;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans antialiased;
+  }
+}
+
+@layer components {
+  /* Print Receipt Styles */
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #receipt-print, #receipt-print * {
+      visibility: visible;
+    }
+    #receipt-print {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 80mm;
+      padding: 10mm;
+      background: white;
+      color: black;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10pt;
+    }
+    .no-print {
+      display: none !important;
+    }
+  }
+
+  .btn-primary {
+    @apply bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-indigo-100 flex items-center gap-2 hover:bg-indigo-700 transition-all active:scale-95;
+  }
+  
+  .card {
+    @apply bg-white border border-slate-200 p-6 rounded-2xl shadow-sm transition-all hover:border-indigo-400 hover:shadow-md;
+  }
+  
+  .sidebar-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium text-slate-600 hover:bg-slate-100;
+  }
+  
+  .sidebar-item-active {
+    @apply bg-white border border-indigo-100 shadow-sm text-indigo-700 font-semibold;
+  }
+}

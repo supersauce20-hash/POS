@@ -1,0 +1,139 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definitions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'password');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Phase 4: Validation Blueprints
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'createdAt']) &&
+             data.keys().size() <= 6 && 
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.ownerId == request.auth.uid &&
+             data.createdAt == request.time &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+             (!('icon' in data) || (data.icon is string && data.icon.size() <= 50));
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll(['name', 'price', 'ownerId', 'categoryId', 'createdAt']) &&
+             data.keys().size() <= 7 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.price is number && data.price >= 0 &&
+             data.ownerId == request.auth.uid &&
+             isValidId(data.categoryId) &&
+             data.createdAt == request.time &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1000));
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll(['code', 'cashierId', 'status', 'createdAt', 'restaurantName']) &&
+             data.keys().size() <= 10 &&
+             data.code is string && data.code.size() == 5 &&
+             data.cashierId is string &&
+             data.status in ['open', 'joined', 'active', 'completed'] &&
+             data.createdAt is timestamp &&
+             data.restaurantName is string && data.restaurantName.size() <= 100 &&
+             (!('customerId' in data) || (data.customerId is string && isValidId(data.customerId))) &&
+             (!('receiptRequested' in data) || data.receiptRequested is bool) &&
+             (!('customerDone' in data) || data.customerDone is bool) &&
+             (!('tipAmount' in data) || (data.tipAmount is number && data.tipAmount >= 0)) &&
+             (!('cart' in data) || data.cart is list);
+    }
+
+    // 1. Categories Collection
+    match /categories/{categoryId} {
+      allow get: if isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isVerified() && isValidId(categoryId) && isValidCategory(incoming());
+      
+      allow update: if isVerified() && isOwner(existing().ownerId) && 
+                      incoming().ownerId == existing().ownerId &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'icon']) &&
+                      incoming().name is string && incoming().name.size() <= 100;
+
+      allow delete: if isVerified() && isOwner(existing().ownerId);
+    }
+
+    // 2. Items Collection
+    match /items/{itemId} {
+      allow get: if isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isVerified() && isValidId(itemId) && 
+                      isValidItem(incoming()) &&
+                      exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) &&
+                      get(/databases/$(database)/documents/categories/$(incoming().categoryId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerified() && isOwner(existing().ownerId) &&
+                      incoming().ownerId == existing().ownerId &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().categoryId == existing().categoryId &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'description']) &&
+                      incoming().name is string && incoming().name.size() <= 100 &&
+                      incoming().price is number && incoming().price >= 0;
+
+      allow delete: if isVerified() && isOwner(existing().ownerId);
+    }
+
+    // 3. Sessions Collection
+    match /sessions/{sessionId} {
+      allow get: if isSignedIn();
+      
+      // Allow searching for an open session by code
+      allow list: if isSignedIn() && 
+                    resource.data.status == 'open';
+
+      allow create: if isVerified() && 
+                      isValidId(sessionId) &&
+                      isValidSession(incoming()) &&
+                      incoming().cashierId == request.auth.uid &&
+                      incoming().status == 'open' &&
+                      incoming().createdAt == request.time;
+
+      allow update: if isSignedIn() && isValidSession(incoming()) && (
+                      // Case 1: Customer joins
+                      (existing().status == 'open' && 
+                       incoming().status == 'joined' &&
+                       incoming().customerId == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'customerId', 'updatedAt']) &&
+                       incoming().updatedAt == request.time) ||
+                      // Case 2: Cashier OR Participant Customer updates
+                      ((isOwner(existing().cashierId) || ('customerId' in existing() && isOwner(existing().customerId))) &&
+                       incoming().diff(existing()).affectedKeys().hasAny(['status', 'updatedAt', 'cart', 'receiptRequested', 'customerDone', 'tipAmount']) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'cart', 'receiptRequested', 'customerDone', 'tipAmount']) &&
+                       incoming().updatedAt == request.time)
+                    );
+    }
+  }
+}
